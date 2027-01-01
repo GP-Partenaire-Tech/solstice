@@ -1,0 +1,29 @@
+name: Fonctionnalité / Tâche
+description: Proposer une petite fonctionnalité autonome (1 issue = 1 branche)
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objectif
+      description: Que doit faire cette fonctionnalité précisément ?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Hors périmètre
+      description: Ce que cette issue NE doit PAS implémenter (garde-fou pour l'agent IA).
+    validations:
+      required: true
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Critères d'acceptation testables
+      description: Liste de vérifications concrètes permettant de valider l'issue.
+      placeholder: |
+        - [ ] Critère 1
+        - [ ] Tests unitaires ajoutés
+        - [ ] docs/journal.md mis à jour
+    validations:
+      required: true

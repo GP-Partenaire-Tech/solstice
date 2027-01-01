@@ -1,0 +1,22 @@
+name: Rapport de bug
+description: Signaler un dysfonctionnement reproductible
+labels: ["bug"]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Comportement attendu vs observé
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environnement (OS, version Windows/Linux, jeu testé)
+    validations:
+      required: true

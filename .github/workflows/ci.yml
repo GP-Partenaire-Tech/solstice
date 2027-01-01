@@ -1,0 +1,93 @@
+name: CI Solstice
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    name: Vérification Docs & Gouvernance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier absence de wikilinks Obsidian dans docs/ et AGENTS.md
+        run: |
+          if grep -rn '\[\[' docs/ AGENTS.md; then
+            echo "Erreur : utiliser uniquement des liens Markdown standards, pas de [[wikilinks]]."
+            exit 1
+          fi
+      - name: Vérifier présence des fichiers clés
+        run: |
+          test -f AGENTS.md
+          test -f CONTRIBUTING.md
+          test -f docs/journal.md
+          test -f docs/architecture.md
+          test -f docs/cahier-des-charges.md
+
+  go-backend:
+    name: Backend Go (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier si go.mod existe
+        id: check_go
+        shell: bash
+        run: |
+          if [ -f "go.mod" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Setup Go
+        if: steps.check_go.outputs.exists == 'true'
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: go vet
+        if: steps.check_go.outputs.exists == 'true'
+        run: go vet ./...
+      - name: go test
+        if: steps.check_go.outputs.exists == 'true'
+        run: go test -race -v ./...
+      - name: go build
+        if: steps.check_go.outputs.exists == 'true'
+        run: go build ./cmd/solstice
+
+  web-frontend:
+    name: Frontend TypeScript
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier si web/package.json existe
+        id: check_web
+        run: |
+          if [ -f "web/package.json" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Setup Node.js
+        if: steps.check_web.outputs.exists == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install, Typecheck, Test & Build
+        if: steps.check_web.outputs.exists == 'true'
+        working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
