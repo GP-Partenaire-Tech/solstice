@@ -1,6 +1,6 @@
 # Architecture Technique — Solstice
 
-**État :** Cible Jalon 1 (avant premier code)
+**État :** Jalon 1 en cours (Issue #4)
 **Dernière mise à jour :** 2027-01-01
 
 ## 1. Vue d'ensemble du Projet Éclipse (Multi-repo)
