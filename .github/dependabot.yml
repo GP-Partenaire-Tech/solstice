@@ -4,11 +4,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
-  # À décommenter dès que go.mod existe (Issue #1) :
-  # - package-ecosystem: "gomod"
-  #   directory: "/"
-  #   schedule:
-  #     interval: "weekly"
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
   # À décommenter dès que web/package.json existe :
   # - package-ecosystem: "npm"
   #   directory: "/web"
