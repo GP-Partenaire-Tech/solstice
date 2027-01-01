@@ -6,6 +6,21 @@ import (
 	"testing"
 )
 
+func clearSolsticeEnv(t *testing.T) {
+	t.Helper()
+	for _, k := range []string{
+		"SOLSTICE_HOST",
+		"SOLSTICE_PORT",
+		"SOLSTICE_DATA_DIR",
+		"SOLSTICE_LOG_LEVEL",
+	} {
+		t.Setenv(k, "")
+		if err := os.Unsetenv(k); err != nil {
+			t.Fatalf("unset %s: %v", k, err)
+		}
+	}
+}
+
 func TestDefaultsValid(t *testing.T) {
 	cfg := Defaults()
 	if err := cfg.Validate(); err != nil {
@@ -26,6 +41,8 @@ func TestDefaultsValid(t *testing.T) {
 }
 
 func TestLoadWithoutFileUsesDefaults(t *testing.T) {
+	clearSolsticeEnv(t)
+
 	cfg, err := Load("")
 	if err != nil {
 		t.Fatalf("Load(\"\") returned error: %v", err)
@@ -36,8 +53,10 @@ func TestLoadWithoutFileUsesDefaults(t *testing.T) {
 }
 
 func TestLoadJSON(t *testing.T) {
+	clearSolsticeEnv(t)
+
 	path := filepath.Join(t.TempDir(), "config.json")
-	content := `{"host": "0.0.0.0", "port": 9090, "data_dir": "/var/lib/solstice", "log_level": "debug"}`
+	content := `{"host": "0.0.0.0", "port": 9090, "data_dir": "/var/lib/solstice", "log_level": "DEBUG"}`
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		t.Fatalf("write temp JSON: %v", err)
 	}
@@ -60,8 +79,10 @@ func TestLoadJSON(t *testing.T) {
 func TestLoadYAML(t *testing.T) {
 	for _, ext := range []string{".yaml", ".yml"} {
 		t.Run(ext, func(t *testing.T) {
+			clearSolsticeEnv(t)
+
 			path := filepath.Join(t.TempDir(), "config"+ext)
-			content := "host: 192.168.1.10\nport: 7777\ndata_dir: custom-data\nlog_level: warn\n"
+			content := "host: 192.168.1.10\nport: 7777\ndata_dir: custom-data\nlog_level: WARN\n"
 			if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 				t.Fatalf("write temp YAML: %v", err)
 			}
@@ -84,6 +105,8 @@ func TestLoadYAML(t *testing.T) {
 }
 
 func TestEnvOverridesFileAndDefaults(t *testing.T) {
+	clearSolsticeEnv(t)
+
 	path := filepath.Join(t.TempDir(), "config.yaml")
 	if err := os.WriteFile(path, []byte("host: 10.0.0.2\nport: 9000\n"), 0o600); err != nil {
 		t.Fatalf("write temp YAML: %v", err)
@@ -92,7 +115,7 @@ func TestEnvOverridesFileAndDefaults(t *testing.T) {
 	t.Setenv("SOLSTICE_HOST", "127.0.0.2")
 	t.Setenv("SOLSTICE_PORT", "8443")
 	t.Setenv("SOLSTICE_DATA_DIR", "env-data")
-	t.Setenv("SOLSTICE_LOG_LEVEL", "error")
+	t.Setenv("SOLSTICE_LOG_LEVEL", "ERROR")
 
 	cfg, err := Load(path)
 	if err != nil {
@@ -111,12 +134,14 @@ func TestEnvOverridesFileAndDefaults(t *testing.T) {
 
 func TestLoadErrors(t *testing.T) {
 	t.Run("missing file", func(t *testing.T) {
+		clearSolsticeEnv(t)
 		if _, err := Load(filepath.Join(t.TempDir(), "missing.json")); err == nil {
 			t.Fatal("expected error for missing file")
 		}
 	})
 
 	t.Run("unsupported extension", func(t *testing.T) {
+		clearSolsticeEnv(t)
 		path := filepath.Join(t.TempDir(), "config.toml")
 		if err := os.WriteFile(path, []byte("port = 8080\n"), 0o600); err != nil {
 			t.Fatalf("write file: %v", err)
@@ -127,6 +152,7 @@ func TestLoadErrors(t *testing.T) {
 	})
 
 	t.Run("malformed json", func(t *testing.T) {
+		clearSolsticeEnv(t)
 		path := filepath.Join(t.TempDir(), "bad.json")
 		if err := os.WriteFile(path, []byte("{bad"), 0o600); err != nil {
 			t.Fatalf("write file: %v", err)
@@ -137,6 +163,7 @@ func TestLoadErrors(t *testing.T) {
 	})
 
 	t.Run("malformed yaml", func(t *testing.T) {
+		clearSolsticeEnv(t)
 		path := filepath.Join(t.TempDir(), "bad.yaml")
 		if err := os.WriteFile(path, []byte("port: [unclosed"), 0o600); err != nil {
 			t.Fatalf("write file: %v", err)
@@ -146,10 +173,63 @@ func TestLoadErrors(t *testing.T) {
 		}
 	})
 
+	t.Run("unknown field json", func(t *testing.T) {
+		clearSolsticeEnv(t)
+		path := filepath.Join(t.TempDir(), "unknown.json")
+		if err := os.WriteFile(path, []byte(`{"prot": 9090}`), 0o600); err != nil {
+			t.Fatalf("write file: %v", err)
+		}
+		if _, err := Load(path); err == nil {
+			t.Fatal("expected error for unknown JSON field")
+		}
+	})
+
+	t.Run("unknown field yaml", func(t *testing.T) {
+		clearSolsticeEnv(t)
+		path := filepath.Join(t.TempDir(), "unknown.yaml")
+		if err := os.WriteFile(path, []byte("prot: 9090\n"), 0o600); err != nil {
+			t.Fatalf("write file: %v", err)
+		}
+		if _, err := Load(path); err == nil {
+			t.Fatal("expected error for unknown YAML field")
+		}
+	})
+
+	t.Run("empty json file", func(t *testing.T) {
+		clearSolsticeEnv(t)
+		path := filepath.Join(t.TempDir(), "empty.json")
+		if err := os.WriteFile(path, []byte(""), 0o600); err != nil {
+			t.Fatalf("write file: %v", err)
+		}
+		if _, err := Load(path); err == nil {
+			t.Fatal("expected error for empty JSON file")
+		}
+	})
+
+	t.Run("empty yaml file", func(t *testing.T) {
+		clearSolsticeEnv(t)
+		path := filepath.Join(t.TempDir(), "empty.yaml")
+		if err := os.WriteFile(path, []byte(""), 0o600); err != nil {
+			t.Fatalf("write file: %v", err)
+		}
+		if _, err := Load(path); err == nil {
+			t.Fatal("expected error for empty YAML file")
+		}
+	})
+
 	t.Run("invalid env port", func(t *testing.T) {
+		clearSolsticeEnv(t)
 		t.Setenv("SOLSTICE_PORT", "not-a-number")
 		if _, err := Load(""); err == nil {
 			t.Fatal("expected error for non-numeric SOLSTICE_PORT")
+		}
+	})
+
+	t.Run("empty env host", func(t *testing.T) {
+		clearSolsticeEnv(t)
+		t.Setenv("SOLSTICE_HOST", "")
+		if _, err := Load(""); err == nil {
+			t.Fatal("expected validation error for empty SOLSTICE_HOST")
 		}
 	})
 }
@@ -200,6 +280,8 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 
 	for _, name := range []string{"nested/dir/config.json", "nested/dir/config.yaml"} {
 		t.Run(name, func(t *testing.T) {
+			clearSolsticeEnv(t)
+
 			path := filepath.Join(t.TempDir(), name)
 			if err := Save(path, want); err != nil {
 				t.Fatalf("Save(%q) failed: %v", path, err)
@@ -215,8 +297,43 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	}
 }
 
+func TestSaveErrors(t *testing.T) {
+	t.Run("empty path", func(t *testing.T) {
+		if err := Save("", Defaults()); err == nil {
+			t.Fatal("expected error for empty path")
+		}
+	})
+
+	t.Run("invalid config", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "config.json")
+		bad := Config{Host: "", Port: 8080, DataDir: "data", LogLevel: "info"}
+		if err := Save(path, bad); err == nil {
+			t.Fatal("expected error for invalid config")
+		}
+	})
+
+	t.Run("unsupported extension", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "config.toml")
+		if err := Save(path, Defaults()); err == nil {
+			t.Fatal("expected error for unsupported extension")
+		}
+	})
+
+	t.Run("parent is a file", func(t *testing.T) {
+		parentFile := filepath.Join(t.TempDir(), "not-a-dir")
+		if err := os.WriteFile(parentFile, []byte("x"), 0o600); err != nil {
+			t.Fatalf("write parent file: %v", err)
+		}
+		path := filepath.Join(parentFile, "config.yaml")
+		if err := Save(path, Defaults()); err == nil {
+			t.Fatal("expected error when parent path is a file")
+		}
+	})
+}
+
 func TestResetToDefaults(t *testing.T) {
 	t.Run("without path", func(t *testing.T) {
+		clearSolsticeEnv(t)
 		cfg, err := ResetToDefaults("")
 		if err != nil {
 			t.Fatalf("ResetToDefaults(\"\") failed: %v", err)
@@ -227,6 +344,7 @@ func TestResetToDefaults(t *testing.T) {
 	})
 
 	t.Run("persists defaults to file", func(t *testing.T) {
+		clearSolsticeEnv(t)
 		path := filepath.Join(t.TempDir(), "sub", "config.yaml")
 		custom := Config{
 			Host:     "0.0.0.0",

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -16,13 +17,16 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("solstice", flag.ContinueOnError)
-	fs.SetOutput(stderr)
+	flags := flag.NewFlagSet("solstice", flag.ContinueOnError)
+	flags.SetOutput(stderr)
 
-	showVersion := fs.Bool("version", false, "print Solstice version and exit")
-	configPath := fs.String("config", "", "path to configuration file (.json, .yaml, .yml)")
+	showVersion := flags.Bool("version", false, "print Solstice version and exit")
+	configPath := flags.String("config", "", "path to configuration file (.json, .yaml, .yml)")
 
-	if err := fs.Parse(args); err != nil {
+	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
 		return 2
 	}
 

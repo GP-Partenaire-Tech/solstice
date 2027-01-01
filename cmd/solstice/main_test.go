@@ -8,7 +8,24 @@ import (
 	"testing"
 )
 
+func clearSolsticeEnv(t *testing.T) {
+	t.Helper()
+	for _, k := range []string{
+		"SOLSTICE_HOST",
+		"SOLSTICE_PORT",
+		"SOLSTICE_DATA_DIR",
+		"SOLSTICE_LOG_LEVEL",
+	} {
+		t.Setenv(k, "")
+		if err := os.Unsetenv(k); err != nil {
+			t.Fatalf("unset %s: %v", k, err)
+		}
+	}
+}
+
 func TestRunVersionFlag(t *testing.T) {
+	clearSolsticeEnv(t)
+
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"--version"}, &stdout, &stderr)
 	if code != 0 {
@@ -19,7 +36,19 @@ func TestRunVersionFlag(t *testing.T) {
 	}
 }
 
+func TestRunHelpFlag(t *testing.T) {
+	clearSolsticeEnv(t)
+
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-h"}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("expected exit code 0 for -h, got %d (stderr=%q)", code, stderr.String())
+	}
+}
+
 func TestRunWithValidConfig(t *testing.T) {
+	clearSolsticeEnv(t)
+
 	path := filepath.Join(t.TempDir(), "solstice.yaml")
 	if err := os.WriteFile(path, []byte("host: 127.0.0.1\nport: 8181\n"), 0o600); err != nil {
 		t.Fatalf("write config: %v", err)
@@ -36,6 +65,8 @@ func TestRunWithValidConfig(t *testing.T) {
 }
 
 func TestRunWithMissingConfigReturnsError(t *testing.T) {
+	clearSolsticeEnv(t)
+
 	var stdout, stderr bytes.Buffer
 	code := run([]string{"--config", filepath.Join(t.TempDir(), "missing.json")}, &stdout, &stderr)
 	if code == 0 {

@@ -10,6 +10,7 @@
 
 ## En cours
 - Validation et merge de l'issue #4 (`feat/4-go-skeleton-config`).
+- *À traiter plus tard (service Windows) :* passer `DataDir` par défaut en chemin absolu (ex. `%ProgramData%\Solstice`) plutôt que relatif (`data`).
 
 ## Prochaine étape (Jalon 1)
 1. **Issue #5 :** Implémenter le connecteur Steam local (`internal/store/steam`) en lecture seule.
